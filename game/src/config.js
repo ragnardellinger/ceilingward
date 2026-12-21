@@ -1,31 +1,27 @@
-// CEILINGWARD — shared constants: canvas, room geometry, palette, gravity directions.
-// One room in a single frame, framed by a living cockpit HUD: locks, clue, keypad,
-// gravity dial and inventory are always on screen, because the judge reads screenshots.
+// CEILINGWARD shared constants.
+//
+// The simulation lives in "room pixels": one chamber is an 800x520 box and
+// every level coordinate, furniture footprint and physics step is expressed
+// in that space. The renderer then blows the room up by ROOM.scale so a
+// single chamber fills almost the whole 1280x720 frame — the flip has to
+// read at thumbnail size, so the room is the picture, not a diorama inside
+// cockpit panels. Only a thin HUD strip rides above it.
 
-export const VIEW = { width: 1280, height: 720 };
-export const ROOM = { x: 150, y: 9, w: 784, h: 562 };
-export const ROOM_SCALE = 1.25; // room fills the frame; HUD is slim overlay strips
-export const HUD_LEFT = 232;
-export const HUD_RIGHT_X = 1048;
+export const VIEW = { w: 1280, h: 720 };
 
-export const PALETTE = {
-  ink: '#1b1420',
-  panel: '#241a2e',
-  panelEdge: '#4a3560',
-  brass: '#e8b34b',
-  brassDim: '#9a742f',
-  teal: '#2ee6c8',
-  tealDeep: '#0e7d74',
-  amber: '#ffb347',
-  cream: '#f6e7c8',
-  muted: '#b8a6c9',
-  danger: '#ff6b5e',
-  wallTop: '#5a3d5e',
-  wallBottom: '#3a2745',
-  wood: '#7a4a2b',
-  woodDark: '#54301c',
+export const ROOM = {
+  w: 800,
+  h: 520,
+  scale: 1.25,
+  // Screen-space origin of the scaled room (centred, under the HUD strip).
+  x: 140,
+  y: 62,
 };
 
+export const HUD_STRIP_H = 54;
+
+// Gravity is named by the surface things fall TOWARD: gravity 'up' means the
+// ceiling is the floor. The arrow always points at that surface.
 export const GRAVITY = {
   down: { x: 0, y: 1, label: 'FLOOR', arrow: '▼' },
   up: { x: 0, y: -1, label: 'CEILING', arrow: '▲' },
@@ -34,42 +30,49 @@ export const GRAVITY = {
 };
 
 export const PHYSICS = {
-  gravityAccel: 1550,
-  walkSpeed: 255,
-  jumpSpeed: 560,
-  furnitureFallCap: 620,
-  slowBellCap: 300,
   playerW: 34,
-  playerH: 54,
+  playerH: 58,
+  gravityAccel: 1950,
+  walkSpeed: 282,
+  jumpSpeed: 655,
+  furnitureFallCap: 640,
+  slowBellCap: 305,
 };
 
-export const CAMPAIGN = {
-  chambers: 9,
-  wings: 3,
-  parFlips: 27,
-  cats: 3,
-  medals: 12,
-  wingSeconds: 240,
+// One sunset lights the whole tower: violet shadow, magenta mid, ember rim.
+export const PALETTE = {
+  ink: '#1d1428',
+  plum: '#3a2745',
+  violet: '#5b3a6e',
+  magenta: '#b84a6e',
+  ember: '#ff7a2f',
+  amber: '#ffb347',
+  brass: '#e8b34b',
+  cream: '#f6e7c8',
+  teal: '#1d9e8f',
+  danger: '#ff4d5e',
+  wallTop: '#6e4460',
+  wallBottom: '#402a44',
+  wood: '#7a4a2c',
+  woodDark: '#4c2c1a',
 };
 
-export function clamp(value, lo, hi) {
-  return value < lo ? lo : value > hi ? hi : value;
-}
+export const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+export const lerp = (a, b, t) => a + (b - a) * t;
 
-export function lerp(a, b, t) {
-  return a + (b - a) * t;
-}
-
-export function formatClock(seconds) {
-  const s = Math.max(0, Math.ceil(seconds));
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-}
-
-// Deterministic pseudo-random from a seed, so textures and screenshot scenes are stable.
+// Deterministic little PRNG so wallpaper, grain and dust are stable per seed
+// instead of shimmering between frames.
 export function seeded(seed) {
-  let state = seed >>> 0 || 1;
+  let s = (seed * 2654435761) >>> 0 || 1;
   return () => {
-    state = (state * 1664525 + 1013904223) >>> 0;
-    return state / 4294967296;
+    s ^= s << 13; s >>>= 0;
+    s ^= s >> 17;
+    s ^= s << 5; s >>>= 0;
+    return s / 4294967296;
   };
+}
+
+export function fmtClock(totalSeconds) {
+  const s = Math.max(0, Math.ceil(totalSeconds));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
